@@ -27,7 +27,7 @@ object ProFeatures {
 }
 
 /**
- * Google Play Billing (v7) for a single non-consumable `inapp` product (lifetime Pro).
+ * Google Play Billing (v8) for a single non-consumable `inapp` product (lifetime Pro).
  *
  * - Entitlement is cached in SharedPreferences so Pro works offline / before the store answers,
  *   and is re-validated against `queryPurchasesAsync` on every [connect] (refunds revoke it).
@@ -55,6 +55,8 @@ private class PlayBillingProManager(private val context: Context) : ProFeatureMa
     private val client: BillingClient = BillingClient.newBuilder(context)
         .setListener(this)
         .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
+        // Billing 8: the library re-establishes a dropped connection by itself.
+        .enableAutoServiceReconnection()
         .build()
 
     override fun connect() {
@@ -126,9 +128,10 @@ private class PlayBillingProManager(private val context: Context) : ProFeatureMa
                 ),
             )
             .build()
-        client.queryProductDetailsAsync(query) { result, detailsList ->
+        // Billing 8: the callback receives a QueryProductDetailsResult (fetched + unfetched products).
+        client.queryProductDetailsAsync(query) { result, queryResult ->
             if (result.responseCode == BillingClient.BillingResponseCode.OK) {
-                productDetails = detailsList.firstOrNull { it.productId == productId }
+                productDetails = queryResult.productDetailsList.firstOrNull { it.productId == productId }
                 showAvailability()
             } else if (!_isPro.value) {
                 _purchaseState.value = PurchaseState.Unavailable(describe(result))

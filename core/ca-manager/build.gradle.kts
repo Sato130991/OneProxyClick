@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "com.oneproxyclick.core.ca"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig { minSdk = 29 }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
