@@ -71,7 +71,7 @@ fun SplashIntro(playAnimation: Boolean, onFinished: () -> Unit) {
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.size(240.dp).semantics { contentDescription = appName }) {
+        Canvas(Modifier.size(288.dp).semantics { contentDescription = appName }) {
             scale(size.width / 108f, size.height / 108f, pivot = Offset.Zero) {
                 scale(pulse.value, pivot = Offset(54f, 54f)) {
                     drawPath(ring, OpcColors.Orange, style = Stroke(width = 5f))
