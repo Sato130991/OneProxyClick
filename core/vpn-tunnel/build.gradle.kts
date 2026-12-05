@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "com.oneproxyclick.core.vpn"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig { minSdk = 29 }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
