@@ -23,12 +23,17 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import com.oneproxyclick.app.bridge.ProxyController
 import com.oneproxyclick.app.ui.AppRoot
 import com.oneproxyclick.app.ui.NavRequest
 import com.oneproxyclick.app.ui.PermissionStatus
 import com.oneproxyclick.app.ui.theme.OneProxyTheme
+import com.oneproxyclick.app.ui.splash.SplashIntro
 import com.oneproxyclick.core.vpn.VpnController
 import com.oneproxyclick.feature.overlay.OverlayContract
 
@@ -55,6 +60,18 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        val systemSplashGone = mutableStateOf(Build.VERSION.SDK_INT < Build.VERSION_CODES.S)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            // Compose supplies the exit fade; remove the system ring without a second animation.
+            splashScreen.setOnExitAnimationListener {
+                it.remove()
+                systemSplashGone.value = true
+            }
+        }
+        // Any restored Activity skips the intro, including rotation during the animation.
+        val showIntroOnLaunch = savedInstanceState == null && Settings.Global.getFloat(
+            contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f,
+        ) > 0f
         refreshPermissions()
         handleIntent(intent)
         setContent {
@@ -69,16 +86,23 @@ class MainActivity : ComponentActivity() {
                 LocalContext provides localizedContext,
                 LocalConfiguration provides localizedContext.resources.configuration,
             ) {
-            OneProxyTheme {
-                AppRoot(
-                    permissions = permissions.value,
-                    navRequest = navRequest.value,
-                    onNavRequestConsumed = { navRequest.value = null },
-                    onRequestVpn = { startAfter -> requestVpnConsent(startAfter) },
-                    onRequestOverlay = ::requestOverlayPermission,
-                    onRequestNotifications = ::requestNotificationPermission,
-                )
-            }
+                OneProxyTheme {
+                    var showIntro by remember { mutableStateOf(showIntroOnLaunch) }
+                    Box(Modifier.fillMaxSize()) {
+                        AppRoot(
+                            permissions = permissions.value,
+                            navRequest = navRequest.value,
+                            onNavRequestConsumed = { navRequest.value = null },
+                            onRequestVpn = { startAfter -> requestVpnConsent(startAfter) },
+                            onRequestOverlay = ::requestOverlayPermission,
+                            onRequestNotifications = ::requestNotificationPermission,
+                        )
+                        if (showIntro) SplashIntro(
+                            playAnimation = systemSplashGone.value,
+                            onFinished = { showIntro = false },
+                        )
+                    }
+                }
             }
         }
     }

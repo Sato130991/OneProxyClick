@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">OneProxyClick</string>
+    <string name="splash_skip">Skip introduction</string>
+    <string name="a11y_vpn_control">Toggle VPN tunnel</string>
+    <string name="a11y_vpn_running">VPN tunnel active</string>
+    <string name="a11y_vpn_starting">VPN tunnel starting</string>
+    <string name="a11y_vpn_error">VPN tunnel error</string>
+    <string name="a11y_vpn_stopped">VPN tunnel off</string>
+    <string name="a11y_pro_lock">Locked Pro feature</string>
 
     <!-- Common -->
     <string name="common_cancel">Cancel</string>

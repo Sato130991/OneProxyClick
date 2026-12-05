@@ -46,6 +46,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -95,6 +99,13 @@ fun AppRoot(
     val repeaterViewModel: RepeaterViewModel = viewModel()
 
     val tunnelState by VpnController.state.collectAsStateWithLifecycle()
+    val tunnelDescription = stringResource(when (tunnelState) {
+        TunnelState.RUNNING -> R.string.a11y_vpn_running
+        TunnelState.STARTING -> R.string.a11y_vpn_starting
+        TunnelState.ERROR -> R.string.a11y_vpn_error
+        TunnelState.STOPPED -> R.string.a11y_vpn_stopped
+    })
+    val vpnControlDescription = stringResource(R.string.a11y_vpn_control)
     val port by VpnController.activePort.collectAsStateWithLifecycle()
     val queue by InterceptorBus.queue.collectAsStateWithLifecycle()
     val interceptOn by InterceptorBus.interceptEnabled.collectAsStateWithLifecycle()
@@ -154,6 +165,9 @@ fun AppRoot(
                             }
                             Text(
                                 "● $label",
+                                modifier = Modifier.clearAndSetSemantics {
+                                    contentDescription = tunnelDescription
+                                },
                                 color = color,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontFamily = FontFamily.Monospace,
@@ -194,7 +208,10 @@ fun AppRoot(
                                 }
                             },
                             colors = opcSwitchColors(),
-                            modifier = Modifier.padding(end = 8.dp),
+                            modifier = Modifier.padding(end = 8.dp).semantics {
+                                contentDescription = vpnControlDescription
+                                stateDescription = tunnelDescription
+                            },
                         )
                     },
                 )
@@ -208,14 +225,14 @@ fun AppRoot(
                             label = { AutoShrinkLabel(stringResource(t.labelRes)) },
                             icon = {
                                 when (t) {
-                                    MainTab.PROXY -> Icon(Icons.AutoMirrored.Filled.List, null)
+                                    MainTab.PROXY -> Icon(Icons.AutoMirrored.Filled.List, stringResource(t.labelRes))
                                     MainTab.INTERCEPT -> BadgedBox(badge = {
                                         if (queue.isNotEmpty()) Badge { Text(queue.size.toString()) }
                                     }) {
-                                        Icon(Icons.Default.Lock, null, tint = if (interceptOn) OpcColors.Orange else MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Icon(Icons.Default.Lock, stringResource(t.labelRes), tint = if (interceptOn) OpcColors.Orange else MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
-                                    MainTab.REPEATER -> Icon(Icons.AutoMirrored.Filled.Send, null)
-                                    MainTab.TOOLS -> Icon(Icons.Default.Build, null)
+                                    MainTab.REPEATER -> Icon(Icons.AutoMirrored.Filled.Send, stringResource(t.labelRes))
+                                    MainTab.TOOLS -> Icon(Icons.Default.Build, stringResource(t.labelRes))
                                 }
                             },
                         )

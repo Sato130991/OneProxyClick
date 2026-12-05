@@ -1,6 +1,6 @@
 # OneProxyClick
 
-On-device HTTP/HTTPS debugging proxy for Android (minSdk 29 / targetSdk 35), Burp-style:
+On-device HTTP/HTTPS debugging proxy for Android (minSdk 29 / targetSdk 36 / compileSdk 36), Burp-style:
 **Proxy history · Intercept · Repeater · Tools (CA cert, Decoder)**, controlled by a one-tap
 floating bubble.
 
@@ -142,7 +142,7 @@ the oldest entries are dropped. Forwarding to the proxy's own port is refused be
 | Match & Replace rules | ✔ | Pro |
 | Auto-JSON GET/POST + live `.jsonl` stream | ✔ | Pro |
 | KaliTerm bridge (control API on 127.0.0.1 + forward to local port) | ✔ | Pro |
-| Google libraries | none | Play Billing 7 |
+| Google libraries | none | Play Billing 8 |
 
 `ProFeatureManager` (`:core:common`) is the single gate. `foss` ships an always-unlocked
 implementation. `play` uses Google Play Billing with one non-consumable `inapp` product,
@@ -156,10 +156,52 @@ when Pro is unlocked. For high-value use, add server-side purchase verification.
 ```bash
 ./gradlew assembleFossDebug     # app/build/outputs/apk/foss/debug/app-foss-debug.apk
 ./gradlew assemblePlayDebug     # app/build/outputs/apk/play/debug/app-play-debug.apk
-./gradlew bundlePlayRelease     # AAB for the Play Store (needs a signing config)
+./gradlew bundlePlayRelease     # unsigned AAB unless local release signing is configured
 ```
 A sideloaded `play` APK cannot buy anything (Billing only works for apps installed from Play),
 so it stays in the free tier.
+
+## Build (Windows / PowerShell)
+
+Use JDK 17 (or 21) and an Android SDK with platform 36. In the repository root,
+create a local, git-ignored `local.properties` pointing to your installed SDK, for example:
+
+```properties
+sdk.dir=C:/Android/Sdk
+```
+
+```powershell
+.\gradlew.bat assembleFossDebug assemblePlayDebug testFossDebugUnitTest --console=plain
+.\gradlew.bat bundlePlayRelease --console=plain
+```
+
+Debug APKs are under `app/build/outputs/apk/{foss,play}/debug/`; the Play AAB is under
+`app/build/outputs/bundle/playRelease/`. Release builds run R8 and resource shrinking.
+Release signing is read from a local, git-ignored root `keystore.properties`
+(`storeFile`, `storePassword`, `keyAlias`, `keyPassword`). Without it the release AAB is
+unsigned, suitable for a compilation check but not a Play upload. Keep signing credentials,
+keystores and `local.properties` outside commits; this repository is public.
+
+### Startup and accessibility verification
+
+The intro overlays the already composed app: arrows arrive in 550 ms, the ring pulses for
+280 ms, then the overlay fades for 250 ms (1.08 s at animation scale 1). A tap skips it.
+Restored activities skip it even if rotation interrupted the animation; system animator
+duration scale 0 skips the Compose overlay. Android 12+ first shows the system ring.
+
+Device checks (Android 10/11 and 12+, in both English and Spanish):
+
+1. Cold-launch and verify the centered ring, opposing arrows, pulse and fade; on 12+ check
+   that the system-to-Compose ring does not visibly jump.
+2. Tap during arrival and during the fade; the app should be immediately usable.
+3. Rotate during and after the intro, and background/resume: it must not replay.
+4. Set system Animator duration scale to 0 and cold-launch: no Compose intro; restore it
+   afterwards. Verify the existing VPN start/resume flow is unchanged.
+5. With TalkBack, verify the app name, skip action, navigation icons, all four tunnel
+   states, VPN switch and Pro lock. Check CONNECT/OPTIONS at normal and large font sizes.
+
+These visual, lifecycle and accessibility checks require a device/emulator; the existing
+JVM test suite does not validate Compose rendering. No new test dependency is introduced.
 
 ## Build (Linux ARM64 / aarch64, headless)
 
@@ -192,7 +234,7 @@ export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
 
 # 3. SDK packages (platform jar is architecture independent)
 yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses > /dev/null
-sdkmanager --sdk_root="$ANDROID_HOME" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+sdkmanager --sdk_root="$ANDROID_HOME" "platforms;android-36" "build-tools;35.0.0" "platform-tools"
 
 # 4. Point AGP at a native aapt2 >= 2.20 (adjust the path)
 AAPT2=/data/data/com.kaliterm.app/usr/bin/aapt2   # or /data/data/com.termux/files/usr/bin/aapt2, or a static build

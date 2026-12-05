@@ -78,7 +78,7 @@ fun ProLockedRow(featureName: String, modifier: Modifier = Modifier) {
             .clickable { showUpsell() }
             .padding(vertical = 6.dp),
     ) {
-        Icon(Icons.Default.Lock, contentDescription = null, tint = OpcColors.Orange)
+        Icon(Icons.Default.Lock, contentDescription = stringResource(R.string.a11y_pro_lock), tint = OpcColors.Orange)
         Spacer(Modifier.width(8.dp))
         Text(stringResource(R.string.pro_locked, featureName), fontSize = 13.sp, modifier = Modifier.weight(1f))
         TextButton(onClick = showUpsell) { Text(stringResource(R.string.pro_unlock)) }

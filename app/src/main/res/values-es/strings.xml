@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">OneProxyClick</string>
+    <string name="splash_skip">Saltar introducción</string>
+    <string name="a11y_vpn_control">Activar o desactivar el túnel VPN</string>
+    <string name="a11y_vpn_running">Túnel VPN activo</string>
+    <string name="a11y_vpn_starting">Túnel VPN iniciando</string>
+    <string name="a11y_vpn_error">Error del túnel VPN</string>
+    <string name="a11y_vpn_stopped">Túnel VPN apagado</string>
+    <string name="a11y_pro_lock">Función Pro bloqueada</string>
 
     <string name="common_cancel">Cancelar</string>
     <string name="common_delete">Eliminar</string>
