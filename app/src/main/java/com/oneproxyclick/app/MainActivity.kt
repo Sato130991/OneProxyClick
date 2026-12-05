@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import com.oneproxyclick.core.common.tr
 import android.Manifest
 import android.app.Activity
@@ -36,6 +37,7 @@ import com.oneproxyclick.app.ui.theme.OneProxyTheme
 import com.oneproxyclick.app.ui.splash.SplashIntro
 import com.oneproxyclick.core.vpn.VpnController
 import com.oneproxyclick.feature.overlay.OverlayContract
+import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
 
@@ -68,8 +70,15 @@ class MainActivity : ComponentActivity() {
                 systemSplashGone.value = true
             }
         }
+        // Overlay launches can also carry MAIN/LAUNCHER, so check extras before handleIntent consumes them.
+        val isLauncherStart = intent?.action == Intent.ACTION_MAIN &&
+            intent?.hasCategory(Intent.CATEGORY_LAUNCHER) == true &&
+            intent?.hasExtra(OverlayContract.EXTRA_OPEN_TAB) != true &&
+            intent?.hasExtra(OverlayContract.EXTRA_TRANSACTION_ID) != true &&
+            intent?.hasExtra(OverlayContract.EXTRA_REQUEST_VPN_PERMISSION) != true &&
+            intent?.hasExtra(ProxyController.EXTRA_UI_START_PROXY) != true
         // Any restored Activity skips the intro, including rotation during the animation.
-        val showIntroOnLaunch = savedInstanceState == null && Settings.Global.getFloat(
+        val showIntroOnLaunch = savedInstanceState == null && isLauncherStart && Settings.Global.getFloat(
             contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f,
         ) > 0f
         refreshPermissions()
@@ -97,10 +106,23 @@ class MainActivity : ComponentActivity() {
                             onRequestOverlay = ::requestOverlayPermission,
                             onRequestNotifications = ::requestNotificationPermission,
                         )
-                        if (showIntro) SplashIntro(
-                            playAnimation = systemSplashGone.value,
-                            onFinished = { showIntro = false },
-                        )
+                        if (showIntro) {
+                            // Some launches have no system splash and never invoke its exit listener.
+                            LaunchedEffect(Unit) {
+                                delay(700L)
+                                systemSplashGone.value = true
+                            }
+                            // Independent of the exit listener and system animation duration scale.
+                            // A constant key keeps this deadline from restarting when animation starts.
+                            LaunchedEffect(Unit) {
+                                delay(2_500L)
+                                showIntro = false
+                            }
+                            SplashIntro(
+                                playAnimation = systemSplashGone.value,
+                                onFinished = { showIntro = false },
+                            )
+                        }
                     }
                 }
             }
